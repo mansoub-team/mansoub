@@ -97,7 +97,7 @@ npm run lint && npm run spec:validate
 
 ## Team
 
-([Abdullah Elbedwehy](https://github.com/aelbedwehy)) · ([Ahmed Elatroush](https://github.com/AATROUSH) · ([Mariam M. Elelidy](https://github.com/mariam-elelidy)) · ([Mohamed Rashawn](https://github.com/Mohamed-Rashwan-Bonus)
+([Abdullah Elbedwehy](https://github.com/aelbedwehy)) · ([Ahmed Elatroush](https://github.com/AATROUSH)) · ([Mariam M. Elelidy](https://github.com/mariam-elelidy)) · ([Mohamed Rashawn](https://github.com/Mohamed-Rashwan-Bonus))
 <!-- TODO(team): add every member's full name, university and role before the final. -->
 
 ## Repository map
