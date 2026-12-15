@@ -97,7 +97,7 @@ npm run lint && npm run spec:validate
 
 ## Team
 
-Abdullah Elbedwehy ([@aelbedwehy](https://github.com/aelbedwehy)) · AATROUSH (Heat Recovery backend) · Mariam M. Elelidy · and the rest of the team.
+Abdullah Elbedwehy ([@aelbedwehy](https://github.com/aelbedwehy)) · Ahmed Elatroush · Mariam M. Elelidy ([@mariam.elelidy] (https://github.com/mariam-elelidy)) · Mohamed Rashawn 
 <!-- TODO(team): add every member's full name, university and role before the final. -->
 
 ## Repository map
