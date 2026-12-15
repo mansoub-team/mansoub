@@ -1,6 +1,6 @@
 <div align="center">
 
-# RESILYX Flood Ops · عمليات السيول
+# RESILYX 
 
 **Agentic flood operations for New Cairo. Many reports, one cause.**
 
@@ -8,8 +8,6 @@
 [Showcase script](docs/18-showcase-script.md) ·
 [Decision log](docs/16-decision-log.md) ·
 [Team handoff](docs/17-team-handoff.md)
-
-Formerly *Mansoub (منسوب)*. Built for the **AOU AI Summit 2026 Hackathon**, track *Agentic AI & Autonomous Intelligent Systems*.
 
 ![Ops Room: the agent traces eight resident reports to one failing lift station](docs/screenshots/02-ops-room.png)
 
