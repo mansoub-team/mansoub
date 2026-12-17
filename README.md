@@ -31,20 +31,22 @@ and watch five agents on five different models argue their way to a prediction.
 
 | Page | What you do there |
 | --- | --- |
-| [**Cover**](https://resilyx.elbedwehy.tech/) | The story on one sheet, the four numbers that matter, and a way into each page. |
-| [**Ops Room**](https://resilyx.elbedwehy.tech/flood-ops?autoplay=1) | Replay 2 Dec: 8 resident reports → agent trace (tool, input, result, rule check) → diagnosis stamp → **Problems found**, worst first, each one a click away on the map → truck plan. Copy, download or print the report. |
-| [**Scenario Lab**](https://resilyx.elbedwehy.tech/lab?preset=dec2-replay) | Draw rain cells and areas, fail a station, cut the power, change 8 station capacities, trucks and calibrated engine parameters. The engine answers instantly with a **Problems** list and a Δ against 2 Dec. **Convene council** and five agents propose, challenge, vote and stamp one prediction, with every number checked against the engine. |
+| [**Cover**](https://resilyx.elbedwehy.tech/) | Select a neighbourhood to read a reconstructed report, then start the replay. |
+| [**Ops Room**](https://resilyx.elbedwehy.tech/flood-ops?autoplay=1) | Replay 2 Dec: 8 reconstructed reports → agent trace (tool, input, result, rule check) → likely cause → **Findings**, worst first, each one a click away on the map → truck plan. Copy, download or print the report. |
+| [**Scenario Lab**](https://resilyx.elbedwehy.tech/lab?preset=dec2-replay) | Draw rain cells and areas, fail a station, cut the power, change 8 station capacities, trucks and calibrated engine parameters. The engine answers instantly with a **Problems** list and a Δ against 2 Dec. **Ask the council** and five agents propose, challenge, vote and stamp one prediction, with every number checked against the engine. |
 | [**Heat Recovery**](https://resilyx.elbedwehy.tech/resilyx) | A teammate's module: the same council method on a heat-stress recovery exercise over a fictional Greater Cairo network. |
 
-**Demo mode** (Settings, or `?demo=1`) runs every page from recorded data with zero network requests, for a stage with bad Wi-Fi.
+**Demo mode** (Settings, or `?demo=1`) runs every page using recorded local assets without live API calls, for a stage with bad Wi-Fi.
+
+**Demo tour** walks the whole story on recorded data with a presenter bar: [`/?demo=1&tour=0`](https://resilyx.elbedwehy.tech/?demo=1&tour=0) to step with the arrow keys or a clicker, or [`/?demo=1&tour=0&auto=1`](https://resilyx.elbedwehy.tech/?demo=1&tour=0&auto=1) to let it play by itself. Esc exits.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/01-cover.png" alt="Cover sheet"><br><sub><b>Cover.</b> The 2 Dec story and the three pages.</sub></td>
-<td width="50%"><img src="docs/screenshots/03-lab-council.png" alt="Scenario Lab council"><br><sub><b>Council.</b> Five agents on five models debate with engine evidence.</sub></td>
+<td width="50%"><img src="docs/screenshots/03-lab-council.png" alt="Scenario Lab council"><br><sub><b>Council.</b> The council’s prediction and proposed fix.</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/04-lab-problems.png" alt="Scenario Lab quick scenarios and problems"><br><sub><b>Scenario Lab.</b> One-click storms, Δ vs 2 Dec, and a ranked problems list.</sub></td>
+<td width="50%"><img src="docs/screenshots/04-lab-problems.png" alt="Scenario Lab quick scenarios and problems"><br><sub><b>Scenario Lab.</b> One-click storms, changes from 2 Dec and ranked problems.</sub></td>
 <td width="50%"><img src="docs/screenshots/05-resilyx.png" alt="Heat Recovery"><br><sub><b>Heat Recovery.</b> Same method, heat-stress hazard, fictional network.</sub></td>
 </tr>
 </table>
