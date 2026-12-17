@@ -1,5 +1,5 @@
 /* Mansoub Ops Room: the 2 Dec replay on the sheet shell.
- * Margin story order: Run, Reports, Agent trace, Diagnosis stamp, Plan, Evidence.
+ * Report and trace details open during playback, then give way to the diagnosis.
  * Replay choreography (F7): pins, ink traces, fault, flood by band, stamp.
  * Plain ES module, no build step. API and user text only ever go through
  * textContent, never innerHTML. */
@@ -10,9 +10,9 @@ import { BRAND } from "/static/shared/brand.js";
 
 /* All English UI copy lives here. */
 const T = {
-  run: "Run 2 Dec replay",
-  runAgain: "Run 2 Dec replay again",
-  running: "Replaying 2 Dec",
+  run: "Watch the replay",
+  runAgain: "Replay again",
+  running: "Replaying reports",
   modeLive: "Live agent",
   modeScripted: "Scripted replay",
   modeRules: "Rules only",
@@ -61,9 +61,9 @@ const T = {
   statusUnknown: "status unknown",
   drains: (n, of) => n + " of " + of + " placed reports drain through it",
   none: "none",
-  stampConfidence: "Agent diagnosis confidence (from residents' reports)",
-  stampConfidenceRules: "Rules diagnosis confidence (from residents' reports)",
-  stampThrough: "placed reports drain through it",
+  stampConfidence: "Agent confidence",
+  stampConfidenceRules: "Rules confidence",
+  stampThrough: "located reports linked",
   stampPlaces: "separate places",
   arOriginal: "Agent's original (Arabic)",
   planCrew: "Maintenance crew to",
@@ -86,7 +86,7 @@ const T = {
   evalSmall: (n) => "Only " + n + " posts are scored so far, too few to report.",
   trucks: (n) => n + (n === 1 ? " truck" : " trucks"),
   claimed: (claim, rules) => "agent claimed " + claim + " · rules allow " + rules,
-  problemsLede: (n) => n + (n === 1 ? " problem" : " problems") + " read from this replay, worst first. Select one to find it on the map.",
+  problemsLede: "Most urgent first. Select a finding to see the location or report.",
   sevLabel: { critical: "Critical", high: "High", medium: "Medium", low: "Low" },
   rank: { car_seat: "high", knee: "high", tire: "medium", ankle: "low", unknown: "low" },
   faultTitle: (name) => name + " is failing",
@@ -132,6 +132,8 @@ const PIN_MS_PER_MIN = 400;
 const TRACE_GAP_MS = 500;
 const STEP_MS = 400;
 const BEAT_MS = 450;
+const PLAN_BEAT_MS = 3000;
+const PLAN_BEAT_REDUCED_MS = 600;
 
 const state = {
   wb: null,
@@ -568,14 +570,18 @@ function renderStamp(diagnosis) {
   stamp.appendChild(title);
   const row = el("div", "key-row ops-keys");
   const confCaption = diagnosis.method === "agent" ? T.stampConfidence : T.stampConfidenceRules;
-  row.appendChild(keyNumber(fmtPct(diagnosis.confidence), confCaption));
   if (fault) {
     const stats = throughStats(diagnosis);
     row.appendChild(keyNumber(stats.n + "/" + stats.located, T.stampThrough));
     row.appendChild(keyNumber(String(stats.places.length), T.stampPlaces));
   }
+  row.appendChild(keyNumber(fmtPct(diagnosis.confidence), confCaption));
   stamp.appendChild(row);
-  if (diagnosis.summary_en) stamp.appendChild(el("p", "stamp__detail", diagnosis.summary_en));
+  if (diagnosis.summary_en) {
+    const details = el("details", "ops-ar");
+    details.append(el("summary", null, "Diagnosis summary"), el("p", "stamp__detail", diagnosis.summary_en));
+    stamp.appendChild(details);
+  }
   if (typeof diagnosis.summary_ar === "string" && diagnosis.summary_ar.trim()) {
     const details = el("details", "ops-ar");
     details.appendChild(el("summary", null, T.arOriginal));
@@ -625,6 +631,8 @@ function renderPlan(diagnosis, plan) {
     body.appendChild(crew);
   }
   const rows = Array.isArray(plan.truck_assignments) ? plan.truck_assignments : [];
+  const trucks = rows.reduce((sum, row) => sum + row.trucks, 0);
+  $("plan-total").textContent = trucks ? T.trucks(trucks) : "";
   if (rows.length === 0) {
     body.appendChild(el("p", "caption", T.planNone));
   } else {
@@ -660,12 +668,14 @@ function renderPlan(diagnosis, plan) {
 
 function syncSections() {
   const hasReports = state.reports.length > 0;
+  $("reports-section").hidden = !hasReports;
+  $("report-count").textContent = String(state.reports.length);
+  $("export-section").hidden = !state.last;
   $("reports-note").hidden = !state.reports.some((r) => r.provenance === "reconstructed");
   $("trace-section").hidden = $("trace-list").childElementCount === 0;
   $("stamp-section").hidden = $("stamp-slot").childElementCount === 0;
   $("plan-section").hidden = $("plan-body").childElementCount === 0;
   $("problems-section").hidden = $("problems-list").childElementCount === 0;
-  $("ops-empty").hidden = hasReports;
 }
 
 function setMode(method) {
@@ -690,6 +700,9 @@ function setRunning(running, sub, frac) {
   $("replay-label").textContent = running ? T.running : document.body.dataset.replayDone ? T.runAgain : T.run;
   const bar = $("replay-progress");
   bar.hidden = !running;
+  $("ops-empty").hidden = running || state.reports.length > 0;
+  $("live-submit").disabled = running;
+  $("add-report").hidden = running;
   const pct = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100);
   $("replay-step").textContent = sub || "";
   $("replay-pct").textContent = pct + "%";
@@ -707,6 +720,9 @@ function resetMargin() {
   for (const id of state.timers) window.clearTimeout(id);
   state.timers = [];
   state.reports = [];
+  for (const fold of document.querySelectorAll(".fold")) fold.open = false;
+  $("reports-section").open = true;
+  $("trace-section").open = true;
   $("reports-feed").replaceChildren();
   $("trace-list").replaceChildren();
   $("stamp-slot").replaceChildren();
@@ -722,9 +738,11 @@ function resetMargin() {
 
 async function runReplay() {
   resetMargin();
+  $("margin").scrollTop = 0;
   const token = state.token;
   document.body.dataset.replayDone = "";
   setRunning(true, T.phaseReports(0, 8), 0);
+  reveal($("replay-btn"), "nearest", true);
   let payload;
   try {
     const res = await fetch("/api/v1/incidents/replay", {
@@ -755,7 +773,7 @@ async function runReplay() {
   const faultAt = traceStart + trace.length * STEP_MS + BEAT_MS;
   const floodAt = faultAt + BEAT_MS;
   const stampAt = floodAt + SEVERITIES.length * BEAT_MS;
-  const planAt = stampAt + BEAT_MS;
+  const planAt = stampAt + (reducedMotion() ? PLAN_BEAT_REDUCED_MS : PLAN_BEAT_MS);
   const total = planAt;
 
   /* 1. Pins drop at their incident offsets; each report enters the margin with its pin. */
@@ -814,10 +832,9 @@ async function runReplay() {
     state.last = { diagnosis, plan, payload };
     renderProblems(diagnosis, plan);
     syncSections();
-    /* Everything is in, so the margin can scroll the problems to the top. */
-    reveal($("problems-section"), "start", true);
     document.body.dataset.replayDone = "1";
     setRunning(false);
+    showResult();
   }, token);
 }
 
@@ -849,6 +866,7 @@ async function submitLive(text) {
     return false;
   }
   btn.disabled = true;
+  $("replay-btn").disabled = true;
   btn.setAttribute("aria-busy", "true");
   showLiveError("");
   let tri;
@@ -857,6 +875,7 @@ async function submitLive(text) {
   } catch {
     showLiveError(window.MANSOUB_DEMO?.on ? T.triageDemo : T.triageError);
     btn.disabled = false;
+    $("replay-btn").disabled = false;
     btn.setAttribute("aria-busy", "false");
     return false;
   }
@@ -876,6 +895,7 @@ async function submitLive(text) {
     return false;
   } finally {
     btn.disabled = false;
+    $("replay-btn").disabled = false;
     btn.setAttribute("aria-busy", "false");
   }
 }
@@ -886,7 +906,7 @@ function applyDiagnosis(diagnosis, plan) {
   renderReports();
   const list = $("trace-list");
   list.replaceChildren();
-  state.layers.lines.clearLayers();
+  state.layers?.lines.clearLayers();
   for (const step of (diagnosis && diagnosis.trace) || []) {
     const built = buildStep(step, diagnosis);
     list.appendChild(renderStep(step, built));
@@ -905,7 +925,23 @@ function applyDiagnosis(diagnosis, plan) {
   state.last = { diagnosis, plan, payload: { incident: REPLAY_INCIDENT, diagnosis, plan } };
   renderProblems(diagnosis, plan);
   syncSections();
-  reveal($("problems-section"), "start", true);
+  showResult();
+}
+
+function showResult() {
+  $("add-report").open = false;
+  $("reports-section").open = false;
+  $("trace-section").open = false;
+  $("plan-section").open = false;
+  $("problems-section").open = false;
+  const fault = state.last.diagnosis?.station_id;
+  document.querySelector('[data-action="zoom-fault"]').hidden = !fault;
+  $("stamp-heading").textContent = fault ? "Likely cause" : "Diagnosis";
+  const result = $("stamp-section").hidden ? $("reports-section") : $("stamp-section");
+  // Collapsing the feed can move the scroll anchor after layout on phones.
+  window.requestAnimationFrame(() => {
+    if (state.last) reveal(result, "start", true);
+  });
 }
 
 /* ---------- problems found: derived only from the replay response ---------- */
@@ -1124,6 +1160,7 @@ function selectProblem(problem, button) {
   state.selected = problem.id;
   button.setAttribute("aria-pressed", "true");
   if (problem.reportId) {
+    $("reports-section").open = true;
     reveal($("report-" + problem.reportId), "center");
     return;
   }
@@ -1162,8 +1199,8 @@ function renderProblems(diagnosis, plan) {
   clearProblems();
   state.problems = buildProblems(diagnosis, plan);
   $("problems-list").replaceChildren(...state.problems.map(renderProblem));
-  $("problems-count").textContent = state.problems.length ? "· " + state.problems.length : "";
-  $("problems-lede").textContent = state.problems.length ? T.problemsLede(state.problems.length) : "";
+  $("problems-count").textContent = String(state.problems.length);
+  $("problems-lede").textContent = state.problems.length ? T.problemsLede : "";
 }
 
 /* ---------- action toolbar: zoom, copy, download, print ---------- */
@@ -1402,9 +1439,30 @@ async function loadNetwork() {
   }
 }
 
+function wireFoldScroll() {
+  for (const id of ["plan-section", "problems-section"]) {
+    const fold = $(id);
+    if (!fold) continue;
+    fold.addEventListener("toggle", () => {
+      if (!fold.open) return;
+      const summary = fold.querySelector("summary");
+      if (summary) summary.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+    });
+  }
+  const runAction = document.querySelector(".ops-run");
+  const margin = $("margin");
+  if (runAction && margin) {
+    const syncSticky = () => margin.style.setProperty("--ops-sticky-h", Math.ceil(runAction.getBoundingClientRect().height) + "px");
+    syncSticky();
+    if (typeof ResizeObserver === "function") new ResizeObserver(syncSticky).observe(runAction);
+    window.addEventListener("resize", syncSticky);
+  }
+}
+
 async function main() {
   mountShell({ page: "ops" });
   setMode(null);
+  wireFoldScroll();
   $("replay-btn").addEventListener("click", runReplay);
   $("live-form").addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -1413,7 +1471,16 @@ async function main() {
   $("live-input").addEventListener("input", () => {
     if (!$("live-error").hidden) showLiveError("");
   });
-  $("problems-section").addEventListener("click", onToolClick);
+  $("stamp-section").addEventListener("click", onToolClick);
+  $("export-section").addEventListener("click", onToolClick);
+  let printFolds = [];
+  window.addEventListener("beforeprint", () => {
+    printFolds = [...document.querySelectorAll("details:not([open])")];
+    for (const fold of printFolds) fold.open = true;
+  });
+  window.addEventListener("afterprint", () => {
+    for (const fold of printFolds) fold.open = false;
+  });
   loadEval();
   loadCapacity();
   await loadNetwork();

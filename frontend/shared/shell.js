@@ -4,7 +4,7 @@ import { BRAND, setPageTitle } from "/static/shared/brand.js";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const NAV_ITEMS = Object.freeze([
-  { id: "home", label: "Cover", href: "/" },
+  { id: "home", label: "Home", href: "/" },
   { id: "ops", label: "Ops Room", href: "/flood-ops" },
   { id: "lab", label: "Scenario Lab", href: "/lab" },
   { id: "resilyx", label: "Heat Recovery", href: "/resilyx" },
@@ -220,7 +220,25 @@ export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoTo
   );
 
   demoSwitch.addEventListener("click", () => {
-    settings.set("demoMode", !settings.get("demoMode"));
+    const next = !settings.get("demoMode");
+    settings.set("demoMode", next);
+    if (!next && !STATIC_BUILD) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const demo = params.get("demo");
+        if (demo === "1" || demo === "true") {
+          params.delete("demo");
+          const query = params.toString();
+          window.history.replaceState(
+            null,
+            "",
+            `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+          );
+        }
+      } catch {
+        /* URL may be unavailable; reload still applies the stored setting */
+      }
+    }
     if (reloadOnDemoToggle) {
       window.location.reload();
     }
@@ -253,6 +271,19 @@ export function buildSettingsBody({ idPrefix = "mansoub-setting", reloadOnDemoTo
           }),
         ),
         demoSwitch,
+      ),
+      el(
+        "div",
+        { class: "demo-tour-entry" },
+        el("a", {
+          class: "demo-tour-link",
+          href: "/?demo=1&tour=0&auto=1",
+          text: "Start the demo tour",
+        }),
+        el("p", {
+          class: "field__hint",
+          text: "Walks the whole story on recorded data. Arrow keys to step, Esc to exit.",
+        }),
       ),
     ),
   );
@@ -401,7 +432,7 @@ export function mountShell({ page = "ops", mainId = "main" } = {}) {
   // Bilingual lockup with the gauge-tick mark (F52)
   const brand = el(
     "a",
-    { class: "sheet-brand", href: "/", "aria-label": `${BRAND.name}, cover sheet` },
+    { class: "sheet-brand", href: "/", "aria-label": `${BRAND.name}, home` },
     createGaugeMark(),
     el("span", { class: "sheet-brand__en", text: BRAND.name }),
     el("span", { class: "sheet-brand__ar", lang: "ar", dir: "rtl", text: BRAND.nameAr }),

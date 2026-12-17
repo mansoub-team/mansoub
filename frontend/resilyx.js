@@ -75,6 +75,27 @@ let run;
 let assetId;
 let events = [];
 let markerButtons = new Map();
+const AUTORUN = new URLSearchParams(window.location.search).get("autorun") === "1";
+
+function prefersReducedMotion() {
+  const attr = document.documentElement.dataset.motion;
+  if (attr === "reduced" || attr === "reduce") return true;
+  if (attr === "full") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function focusDestination(target) {
+  if (!target) return;
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  target.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  target.focus({ preventScroll: true });
+}
+
+function revealPlanSelection() {
+  const target = document.getElementById("plan-selection");
+  if (!target || target.hidden) return;
+  target.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+}
 
 function node(tag, value, className) {
   const element = document.createElement(tag);
@@ -166,20 +187,20 @@ function drawGrid() {
   for (let x = 10; x < 100; x += 10) {
     gridSvg.append(svgNode("line", {
       x1: x, y1: 0, x2: x, y2: 100,
-      stroke: "#C3302A", "stroke-opacity": 0.18, "stroke-width": 0.25,
+      stroke: "var(--color-rule)", "stroke-opacity": 0.28, "stroke-width": 0.25,
       "vector-effect": "non-scaling-stroke",
     }));
   }
   for (let y = 10; y < 100; y += 10) {
     gridSvg.append(svgNode("line", {
       x1: 0, y1: y, x2: 100, y2: y,
-      stroke: "#C3302A", "stroke-opacity": 0.18, "stroke-width": 0.25,
+      stroke: "var(--color-rule)", "stroke-opacity": 0.28, "stroke-width": 0.25,
       "vector-effect": "non-scaling-stroke",
     }));
   }
   gridSvg.append(svgNode("rect", {
     x: 4, y: 4, width: 92, height: 92, fill: "none",
-    stroke: "#9A5B2E", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke",
+    stroke: "var(--color-rule-soft)", "stroke-width": 1, "vector-effect": "non-scaling-stroke",
   }));
 }
 
@@ -287,6 +308,12 @@ async function loadScenarios() {
     ({ scenarios } = await api("/scenarios"));
     if (!scenarios.length) throw new Error("No scenarios are currently available.");
     selector.replaceChildren(...scenarios.map((entry) => new Option(scenarioName(entry), entry.scenario_id)));
+    const single = scenarios.length === 1;
+    selector.closest(".select-wrap").hidden = single;
+    selector.labels[0].hidden = single;
+    const name = document.getElementById("scenario-name");
+    name.hidden = !single;
+    name.textContent = single ? scenarioName(scenarios[0]) : "";
     renderScenario();
     setBusy(false);
   } catch {
@@ -295,6 +322,7 @@ async function loadScenarios() {
     runButton.disabled = true;
     setStatus("");
     showError("Could not load scenario data. Please try again.");
+    document.body.dataset.runError = "1";
     retry.hidden = false;
   }
 }
@@ -482,11 +510,11 @@ function evidenceControl(id) {
     } else if (dependency) {
       assetId = dependency.consumer_id;
       refreshMap();
-      inspector.focus();
+      focusDestination(inspector);
     } else if (run.strategies.some((plan) => plan.strategy === id)) {
-      document.getElementById("recovery-title").focus();
+      focusDestination(document.getElementById("recovery-title"));
     } else {
-      document.getElementById("evidence-title").focus();
+      focusDestination(document.getElementById("evidence-title"));
     }
   });
   return button;
@@ -665,19 +693,26 @@ async function submit(event) {
   };
   setBusy(true);
   showError();
+  document.body.dataset.runDone = "";
+  document.body.dataset.runError = "";
   setStatus("Simulating service disruption and comparing schedules…");
+  let succeeded = false;
   try {
     run = await api("/runs", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
     });
     renderRun();
     setStatus(`Run completed · ${count(run.timeline.length)} events without recovery plan.`);
+    succeeded = true;
+    document.body.dataset.runDone = "1";
   } catch (error) {
     setStatus(run ? "Displayed results are from the last completed run." : "");
     showError(error instanceof TypeError ? "Could not reach the server. Please try again." : error.message);
+    document.body.dataset.runError = "1";
   } finally {
     setBusy(false);
-    runButton.focus();
+    if (succeeded) revealPlanSelection();
+    if (!AUTORUN) runButton.focus();
   }
 }
 
@@ -732,8 +767,18 @@ document.getElementById("exports").addEventListener("click", (event) => {
 });
 new ResizeObserver(() => drawEdges()).observe(markers);
 loadScenarios();
-if (new URLSearchParams(window.location.search).get("autorun") === "1") {
-  const _poll = window.setInterval(() => {
-    if (selector.options.length && !run && !runButton.disabled) { window.clearInterval(_poll); runButton.click(); }
+if (AUTORUN) {
+  const started = Date.now();
+  const poll = window.setInterval(() => {
+    if (selector.options.length && !run && !runButton.disabled) {
+      window.clearInterval(poll);
+      runButton.click();
+      return;
+    }
+    if (Date.now() - started < 15000) return;
+    window.clearInterval(poll);
+    if (run) return;
+    if (errorLine.hidden) showError("The simulation did not start in time. Refresh the page to try again.");
+    document.body.dataset.runError = "1";
   }, 100);
 }

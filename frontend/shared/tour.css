@@ -1,0 +1,383 @@
+/* Presenter demo tour bar. Light paper surface, calm spacing, single row on
+ * desktop (<= 72px), compact two-row layout on phones. Uses existing tokens. */
+
+.tour-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1200;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "meta copy controls";
+  align-items: center;
+  gap: var(--space-3);
+  width: min(44rem, calc(100% - 2 * var(--space-4)));
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  line-height: var(--leading-compact);
+}
+
+.tour-bar__meta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tour-bar__counter {
+  font-family: var(--font-semi);
+  font-size: 0.75rem;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: var(--numeric);
+  letter-spacing: var(--tracking-label);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.tour-bar__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tour-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--color-rule-soft);
+  transition: width var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out);
+}
+
+.tour-dot.is-done {
+  background: var(--color-water-light);
+}
+
+.tour-dot.is-current {
+  width: 16px;
+  background: var(--color-water-ink);
+}
+
+.tour-bar__copy {
+  grid-area: copy;
+  min-width: 0;
+}
+
+.tour-bar__title {
+  font-family: var(--font-semi);
+  font-size: 0.95rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tour-bar__caption {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--color-ink-muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tour-bar__controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tour-bar__controls .tour-btn--icon {
+  margin-left: var(--space-1);
+}
+
+.tour-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 2.125rem;
+  padding: 0 var(--space-2);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-md);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.tour-btn:hover {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-rule);
+}
+
+.tour-btn:active {
+  background: var(--color-surface-pressed);
+}
+
+.tour-btn:focus-visible {
+  outline: 3px solid var(--color-water-ink);
+  outline-offset: 2px;
+}
+
+.tour-btn:disabled {
+  color: var(--color-ink-disabled);
+  border-style: dashed;
+  border-color: var(--color-rule-soft);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.tour-btn[aria-busy="true"] {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.tour-btn--play,
+.tour-btn--primary {
+  background: var(--color-water-ink);
+  border-color: var(--color-water-ink);
+  color: var(--color-ink-inverse);
+}
+
+.tour-btn--play:hover,
+.tour-btn--primary:hover {
+  background: var(--color-water);
+  border-color: var(--color-water);
+  color: var(--color-ink-inverse);
+}
+
+.tour-btn--play:active,
+.tour-btn--primary:active {
+  background: var(--color-water-deep);
+  border-color: var(--color-water-deep);
+  color: var(--color-ink-inverse);
+}
+
+.tour-btn--icon {
+  width: 2.125rem;
+  padding: 0;
+}
+
+.tour-btn__icon-host {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* End card, rendered inside the bar on step 7 */
+.tour-bar[data-mode="end"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "end";
+  padding: var(--space-3) var(--space-4);
+}
+
+.tour-bar__end {
+  grid-area: end;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.tour-bar__end-copy {
+  min-width: 0;
+}
+
+.tour-bar__end-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.5rem;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-ink);
+}
+
+.tour-bar__end-sub {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+
+.tour-bar__end-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+/* Failed step: calm warning line replaces the success caption and controls */
+.tour-bar[data-state="failed"] {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "meta failure";
+}
+
+.tour-bar[data-state="failed"] .tour-bar__copy,
+.tour-bar[data-state="failed"] .tour-bar__controls {
+  display: none;
+}
+
+.tour-bar__failure {
+  grid-area: failure;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tour-bar__warning {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+}
+
+.tour-bar__failure-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Focus highlight for relevant sections (step 2 stamp, step 3 plan) */
+.tour-focus {
+  outline: 3px solid var(--color-fault);
+  outline-offset: 4px;
+  animation: tour-focus-pulse 1.8s var(--ease-out) infinite alternate;
+}
+
+@keyframes tour-focus-pulse {
+  from {
+    box-shadow: 0 0 0 0 var(--color-fault-bg);
+  }
+  to {
+    box-shadow: 0 0 0 8px var(--color-fault-bg);
+  }
+}
+
+/* Reserve room below scroll containers so the bar never hides content */
+body[data-tour] .cover {
+  padding-bottom: calc(var(--tour-bar-h, 80px) + var(--space-4));
+}
+
+@media (max-width: 899.98px) {
+  body[data-tour] .sheet-margin {
+    padding-bottom: calc(var(--tour-bar-h, 80px) + var(--space-4));
+  }
+}
+
+/* Desktop sheets fill the viewport: shrink the sheet so the bar never
+ * covers the map legend or footers. */
+@media (min-width: 900px) {
+  body[data-tour]:has(> .sheet) .sheet {
+    height: calc(100dvh - var(--header-height) - var(--tour-bar-h, 0px) - var(--space-4) - var(--space-2));
+  }
+}
+
+@media (max-width: 600px) {
+  .tour-bar {
+    bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "copy copy"
+      "meta controls";
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .tour-bar__meta {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .tour-bar[data-state="failed"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "failure"
+      "meta";
+  }
+
+  .tour-bar__controls {
+    gap: 4px;
+  }
+
+  .tour-btn__label {
+    display: none;
+  }
+
+  .tour-btn--nav,
+  .tour-btn--play,
+  .tour-btn--icon {
+    width: var(--tap);
+    min-height: var(--tap);
+    padding: 0;
+  }
+
+  .tour-bar__controls .tour-btn--icon {
+    margin-left: 0;
+  }
+
+  .tour-bar[data-mode="end"] {
+    padding: var(--space-3);
+  }
+
+  .tour-bar__end {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-focus {
+    animation: none;
+  }
+
+  .tour-dot,
+  .tour-btn {
+    transition: none;
+  }
+}
+
+:root[data-motion="reduced"] .tour-focus,
+:root[data-motion="reduce"] .tour-focus,
+html[data-motion="reduced"] .tour-focus,
+html[data-motion="reduce"] .tour-focus {
+  animation: none;
+}
+
+:root[data-motion="reduced"] .tour-dot,
+:root[data-motion="reduced"] .tour-btn,
+:root[data-motion="reduce"] .tour-dot,
+:root[data-motion="reduce"] .tour-btn,
+html[data-motion="reduced"] .tour-dot,
+html[data-motion="reduced"] .tour-btn,
+html[data-motion="reduce"] .tour-dot,
+html[data-motion="reduce"] .tour-btn {
+  transition: none;
+}
+
+.tour-bar__end-title:focus {
+  outline: none;
+}

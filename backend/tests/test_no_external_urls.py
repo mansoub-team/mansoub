@@ -53,6 +53,7 @@ ALLOWLIST: list[tuple[str, str, str]] = [
     ("frontend/map-workbench.html", "www.youm7.com", "source attribution href in sample data, not a fetched asset"),
     # --- XML namespaces are identifiers, never fetched. ---
     ("frontend/resilyx.js", "www.w3.org/2000/svg", "SVG namespace URI for createElementNS, not a request"),
+    ("frontend/shared/tour.js", "www.w3.org/2000/svg", "SVG namespace URI for createElementNS, not a request"),
     # --- Attribution / project links: href text, never fetched as assets. ---
     ("frontend/ops.html", "github.com/roberto3554/WeatherFall", "attribution href, not a fetched asset"),
     ("frontend/app.js", "www.openstreetmap.org/copyright", "tile attribution link text, not a fetched asset"),
