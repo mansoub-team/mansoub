@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "frontend/ops.html"
+        ],
+        "createdAt": "2026-12-16T21:21:46.325Z",
+        "reason": "Design review by Codex: measured visible sheet title at 1.35 to 1.89 times body text in Chrome across five widths from 320 to 1920px. Shared shell CSS supplies the responsive scale."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "frontend/lab.html"
+        ],
+        "createdAt": "2026-12-16T21:21:46.338Z",
+        "reason": "Design review by Codex: measured visible sheet title at 1.35 to 1.89 times body text in Chrome across five widths from 320 to 1920px. Shared shell CSS supplies the responsive scale."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "frontend/resilyx.html"
+        ],
+        "createdAt": "2026-12-16T21:21:46.348Z",
+        "reason": "Design review by Codex: measured visible sheet title at 1.35 to 1.89 times body text in Chrome across five widths from 320 to 1920px. Shared shell CSS supplies the responsive scale."
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "files": [
+          "frontend/shared/tokens.css"
+        ],
+        "createdAt": "2026-12-16T21:21:46.358Z",
+        "reason": "Design choice by Codex: the two local font faces pair upright and italic display text in the replay headline. Barlow handles body text and controls."
+      }
+    ]
+  }
+}

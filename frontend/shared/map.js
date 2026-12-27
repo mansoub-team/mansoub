@@ -34,7 +34,7 @@ const LAYER_IDS = [
 const LAYER_META = {
   catchments: { label: "Catchments", hint: "drainage areas", swatch: "fill", color: "#2E6FB0" },
   stations: { label: "Stations", hint: "lift stations + plant", swatch: "sq", color: "#111111" },
-  trunk: { label: "Trunk pipes", hint: "main sewers", swatch: "line", color: "#4A443A" },
+  trunk: { label: "Trunk pipes", hint: "main sewers", swatch: "line", color: "#526D8B" },
   detail: { label: "Detail pipes", hint: "zoom 15+", swatch: "line", color: "#8A7F6A" },
   manholes: { label: "Manholes", hint: "zoom 16+", swatch: "sq", color: "#8A7F6A" },
   landmarks: { label: "Landmarks", hint: "named places", swatch: "sq", color: "#6F3E1C" },
@@ -46,10 +46,10 @@ const LAYER_META = {
 const DEFAULT_LAYERS = {
   catchments: { visible: true, opacity: 0.55 },
   stations: { visible: true, opacity: 1 },
-  trunk: { visible: true, opacity: 1 },
+  trunk: { visible: true, opacity: 0.58 },
   detail: { visible: true, opacity: 0.6 },
   manholes: { visible: false, opacity: 1 },
-  landmarks: { visible: true, opacity: 1 },
+  landmarks: { visible: false, opacity: 1 },
   reports: { visible: true, opacity: 1 },
   hazards: { visible: true, opacity: 1 },
   flood: { visible: true, opacity: 1 },
@@ -137,7 +137,7 @@ const OK_GREEN = "#6E9B4F";
 const WARN_AMBER = "#C9822B";
 const FAULT_RED = "#C3302A";
 const CONTOUR_BROWN = "#9A5B2E";
-const NEUTRAL_FILL = "#D8D0BC";
+const NEUTRAL_FILL = "#E4EDF6";
 
 const PROVENANCE_COLOR = {
   sourced: "#2E6FB0",
@@ -149,13 +149,13 @@ const PROVENANCE_COLOR = {
 };
 
 const STREET_STYLE = {
-  motorway: { color: "#111111", weight: 3 },
-  trunk: { color: "#111111", weight: 2.5 },
-  primary: { color: "#4A443A", weight: 2 },
-  secondary: { color: "#9A5B2E", weight: 1.5 },
-  tertiary: { color: "#9A5B2E", weight: 1.1 },
-  residential: { color: "#8A7F6A", weight: 0.8 },
-  service: { color: "#A89C83", weight: 0.6 },
+  motorway: { color: "#90A8C0", weight: 3 },
+  trunk: { color: "#90A8C0", weight: 2.5 },
+  primary: { color: "#A3B9CF", weight: 2 },
+  secondary: { color: "#B4C8DC", weight: 1.5 },
+  tertiary: { color: "#BDCDDC", weight: 1.1 },
+  residential: { color: "#BECFE0", weight: 0.8 },
+  service: { color: "#CAD8E6", weight: 0.6 },
 };
 
 function el(tag, cls, text) {
@@ -251,8 +251,7 @@ function isDemoMode() {
 }
 
 function resolveBasemap(requested) {
-  // Auto = satellite when online; demo mode and the recorded copy stay on offline streets.
-  if (requested === "auto" || !BASEMAP_IDS.includes(requested)) return isDemoMode() ? "offline-streets" : "satellite";
+  if (requested === "auto" || !BASEMAP_IDS.includes(requested)) return "offline-streets";
   if (isDemoMode() && ONLINE_BASEMAPS[requested]) return "offline-streets";
   return requested;
 }
@@ -568,7 +567,7 @@ export function createWorkbench(container, opts) {
         const [landuse, streets, contours] = await Promise.all([
           fetch(base + "/landuse.geojson").then((r) => (r.ok ? r.json() : null)),
           fetch(base + "/streets.geojson").then((r) => (r.ok ? r.json() : null)),
-          fetch(base + "/contours.geojson").then((r) => (r.ok ? r.json() : null)),
+          wbState.basemap === "offline-relief" ? fetch(base + "/contours.geojson").then((r) => (r.ok ? r.json() : null)) : null,
         ]);
         if (landuse && landuse.features && landuse.features.length > 0) {
           L.geoJSON(landuse, { style: (f) => offlineStyle(f, "landuse") }).addTo(offlineGroup);
@@ -577,7 +576,7 @@ export function createWorkbench(container, opts) {
           streetsLayer = L.geoJSON(streets, { style: (f) => offlineStyle(f, "streets") });
           streetsLayer.addTo(offlineGroup);
         }
-        if (contours && contours.features) {
+        if (wbState.basemap === "offline-relief" && contours && contours.features) {
           contoursLayer = L.geoJSON(contours, { style: (f) => offlineStyle(f, "contours") });
           contoursLayer.addTo(offlineGroup);
         }
@@ -687,7 +686,7 @@ export function createWorkbench(container, opts) {
   function catchmentStyle(feature) {
     const props = (feature && feature.properties) || {};
     return {
-      color: "#4A443A",
+      color: "#526D8B",
       weight: 1,
       fillColor: catchmentFillColor(props),
       fillOpacity: catchmentFillOpacity(),
@@ -720,7 +719,7 @@ export function createWorkbench(container, opts) {
 
   function trunkStyle(feature) {
     return {
-      color: "#4A443A",
+      color: "#526D8B",
       weight: pipeWeight((feature && feature.properties) || {}),
       opacity: wbState.layers.trunk.opacity,
       renderer: canvasRenderer,
@@ -1344,7 +1343,7 @@ export function createWorkbench(container, opts) {
     for (const [id, layer] of wbState.catchmentById) {
       if (layer && layer.setStyle) {
         const hot = wbState.highlightedCatchments.has(id);
-        layer.setStyle(hot ? { color: FAULT_RED, weight: 2.5 } : { color: "#4A443A", weight: 1 });
+        layer.setStyle(hot ? { color: FAULT_RED, weight: 2.5 } : { color: "#526D8B", weight: 1 });
       }
     }
     for (const [stationId, marker] of wbState.stationById) {
@@ -1383,7 +1382,10 @@ export function createWorkbench(container, opts) {
   }
 
   function faultLabelText() {
-    return wbState.faultPct === null ? "FAULT" : "FAULT · " + wbState.faultPct + "% capacity";
+    const props = wbState.faultStationId ? wbState.stationProps.get(wbState.faultStationId) : null;
+    const raw = props && typeof props.name_en === "string" && props.name_en.trim() ? props.name_en.trim() : (props && props.id) || wbState.faultStationId || "FAULT";
+    const name = raw.replace(/^Lift station\s+/i, "").replace(/\s+lift station$/i, "") || "FAULT";
+    return wbState.faultPct === null ? name : name + " · " + wbState.faultPct + "%";
   }
 
   function pulse(targets, ms) {
@@ -1414,7 +1416,7 @@ export function createWorkbench(container, opts) {
       for (const { kind, id } of added) {
         if (kind === "catchment") {
           const layer = wbState.catchmentById.get(id);
-          if (layer && layer.setStyle) layer.setStyle({ color: "#4A443A", weight: 1 });
+          if (layer && layer.setStyle) layer.setStyle({ color: "#526D8B", weight: 1 });
         } else {
           const marker = wbState.stationById.get(id);
           const element = marker && marker.getElement();
@@ -1939,7 +1941,13 @@ export function createWorkbench(container, opts) {
     const narrow = isNarrow();
     switch (wbState.colorBy) {
       case "depth": {
-        if (!hasColorData()) return { title: "Flood depth", chips: [], empty: "Run a scenario to colour by depth" };
+        if (!hasColorData()) {
+          return {
+            title: "Flood depth",
+            chips: [],
+            empty: page === "ops" ? "Waiting for reported depths" : "Run a scenario to colour by depth",
+          };
+        }
         const title = narrow
           ? "Depth"
           : wbState.floodSource === "reported"
@@ -2118,7 +2126,7 @@ export function createWorkbench(container, opts) {
   drawerToggle.type = "button";
   drawerToggle.setAttribute("aria-expanded", "true");
   drawerToggle.setAttribute("aria-controls", "mwb-panel");
-  drawerToggle.appendChild(el("span", null, "Workbench"));
+  drawerToggle.appendChild(el("span", null, "Map layers"));
   const drawerChevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   drawerChevron.setAttribute("class", "mwb-chevron");
   drawerChevron.setAttribute("viewBox", "0 0 12 8");
@@ -2134,12 +2142,19 @@ export function createWorkbench(container, opts) {
   panel.id = "mwb-panel";
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "Map workbench panel");
-  drawerToggle.addEventListener("click", () => {
-    const open = panel.hidden;
+  function setLayersPanelOpen(open) {
     panel.hidden = !open;
     drawerToggle.setAttribute("aria-expanded", String(open));
     drawerChevron.classList.toggle("is-collapsed", !open);
-  });
+  }
+  function onLayersKey(ev) {
+    if (wbState.destroyed || ev.key !== "Escape" || panel.hidden) return;
+    ev.preventDefault();
+    setLayersPanelOpen(false);
+    drawerToggle.focus();
+  }
+  drawerToggle.addEventListener("click", () => setLayersPanelOpen(panel.hidden));
+  document.addEventListener("keydown", onLayersKey);
   drawerAnchor.appendChild(drawerToggle);
   drawerAnchor.appendChild(panel);
   stage.appendChild(drawerAnchor);
@@ -2212,7 +2227,7 @@ export function createWorkbench(container, opts) {
 
   function basemapThumb(id) {
     const svg = svgEl("svg", { class: "mwb-basemap-thumb", viewBox: "0 0 96 44", "aria-hidden": "true" });
-    const bg = { dark: "#1B1B1E", light: "#F2EEE3", satellite: "#3A4A3A", topo: "#E9E3D3", auto: "#F2EEE3", "offline-streets": "#F2EEE3", "offline-relief": "#CBB98F", none: "#FBF9F3" }[id] || "#F2EEE3";
+    const bg = { dark: "#1B1B1E", light: "#F2EEE3", satellite: "#3A4A3A", topo: "#E9E3D3", auto: "#F2EEE3", "offline-streets": "#EFF5FA", "offline-relief": "#CBB98F", none: "#FBF9F3" }[id] || "#F2EEE3";
     svg.appendChild(svgEl("rect", { x: 0, y: 0, width: 96, height: 44, fill: bg }));
     if (id === "dark") {
       svg.appendChild(svgEl("path", { d: "M6 34 L30 20 L54 28 L90 10", stroke: "#9CC3E6", "stroke-width": 2, fill: "none" }));
@@ -2508,6 +2523,7 @@ export function createWorkbench(container, opts) {
         ev.preventDefault();
         commit();
       } else if (ev.key === "Escape") {
+        ev.stopPropagation();
         renderViews();
       }
     });
@@ -2701,7 +2717,7 @@ export function createWorkbench(container, opts) {
       tickR.style.top = yPct.toFixed(2) + "%";
       rulerRight.appendChild(tickR);
     }
-    // 18% red survey grid overlay.
+    // Coordinate grid overlay.
     gridSvg.replaceChildren();
     const w = stage.clientWidth || 600;
     const h = stage.clientHeight || 400;
@@ -2850,6 +2866,7 @@ export function createWorkbench(container, opts) {
       }
       try {
         document.removeEventListener("keydown", onMeasureKey, true);
+        document.removeEventListener("keydown", onLayersKey);
       } catch {
         /* ignore */
       }

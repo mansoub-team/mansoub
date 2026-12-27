@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/shared/tokens.css">
   <link rel="stylesheet" href="/static/shared/shell.css">
   <link rel="stylesheet" href="/static/resilyx.css">
+  <link rel="stylesheet" href="/static/shared/tour.css">
   <script type="module" src="/static/resilyx.js"></script>
 </head>
 <body data-page="resilyx">
@@ -17,7 +18,7 @@
   <main class="sheet" id="main">
     <section class="sheet-map" aria-label="Schematic service network plate">
       <header class="sheet-titleblock">
-        <h1 class="sheet-title" id="page-title">Heat Recovery · Greater Cairo heat stress</h1>
+        <h1 class="sheet-title" id="page-title">Heat recovery in Greater Cairo</h1>
         <p class="sheet-subtitle"><span class="chip chip-assumed rx-fiction-chip" role="note">Fictional network</span>
           <span class="rx-subtitle-text">A heatwave knocks out synthetic services; four recovery schedules compete on the same sampled assumptions.</span></p>
       </header>
@@ -52,7 +53,7 @@
       <div class="margin-action">
         <button class="btn btn--ink btn--lg btn--block" id="run-button" type="submit" form="scenario-form">
           <span class="btn__label">Run simulation</span>
-          <span class="btn__sub">4 recovery schedules · same sampled assumptions</span>
+          <span class="btn__sub">Compare four recovery plans</span>
         </button>
         <p class="caption rx-margin-status" id="run-status" role="status" aria-live="polite">Loading scenario…</p>
         <p class="field-error" id="run-error" role="alert" hidden></p>
@@ -66,6 +67,7 @@
             <legend class="sr-only">Scenario parameters</legend>
             <div class="field">
               <label class="field-label" for="scenario-select">Scenario</label>
+              <p id="scenario-name" hidden></p>
               <div class="select-wrap">
                 <select class="select" id="scenario-select" name="scenario_id" required></select>
                 <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
@@ -83,40 +85,43 @@
                 <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
               </div>
             </div>
-            <div class="rx-field-grid">
-              <div class="field">
-                <label class="field-label" for="horizon-input">Horizon</label>
-                <div class="input-unit">
-                  <input class="input" id="horizon-input" type="number" name="horizon_minutes" min="60" max="1440" step="1" inputmode="numeric" required>
-                  <span class="input-unit__suffix">min</span>
+            <details class="fold">
+              <summary>Time, crews, budget and backup power</summary>
+              <div class="rx-field-grid">
+                <div class="field">
+                  <label class="field-label" for="horizon-input">Simulation length</label>
+                  <div class="input-unit">
+                    <input class="input" id="horizon-input" type="number" name="horizon_minutes" min="60" max="1440" step="1" inputmode="numeric" required>
+                    <span class="input-unit__suffix">min</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="crews-input">Repair crews</label>
+                  <input class="input" id="crews-input" type="number" name="crews" min="0" max="3" step="1" inputmode="numeric" required>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="budget-input">Budget</label>
+                  <div class="input-unit">
+                    <input class="input" id="budget-input" type="number" name="budget" min="0" max="1000" step="1" inputmode="numeric" required>
+                    <span class="input-unit__suffix">credits</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="seed-input">Simulation seed</label>
+                  <input class="input" id="seed-input" type="number" name="seed" min="0" max="4294967295" step="1" inputmode="numeric" required>
                 </div>
               </div>
               <div class="field">
-                <label class="field-label" for="crews-input">Repair crews</label>
-                <input class="input" id="crews-input" type="number" name="crews" min="0" max="3" step="1" inputmode="numeric" required>
-              </div>
-              <div class="field">
-                <label class="field-label" for="budget-input">Budget</label>
-                <div class="input-unit">
-                  <input class="input" id="budget-input" type="number" name="budget" min="0" max="1000" step="1" inputmode="numeric" required>
-                  <span class="input-unit__suffix">credits</span>
+                <label class="field-label" for="backup-select">Backup power</label>
+                <div class="select-wrap">
+                  <select class="select" id="backup-select" name="backup_profile" required>
+                    <option value="reference">Reference</option>
+                    <option value="short">Shorter duration</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
                 </div>
               </div>
-              <div class="field">
-                <label class="field-label" for="seed-input">Simulation seed</label>
-                <input class="input" id="seed-input" type="number" name="seed" min="0" max="4294967295" step="1" inputmode="numeric" required>
-              </div>
-            </div>
-            <div class="field">
-              <label class="field-label" for="backup-select">Backup power</label>
-              <div class="select-wrap">
-                <select class="select" id="backup-select" name="backup_profile" required>
-                  <option value="reference">Reference</option>
-                  <option value="short">Shorter duration</option>
-                </select>
-                <svg class="select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><polyline points="5,7.5 10,12.5 15,7.5"></polyline></svg>
-              </div>
-            </div>
+            </details>
           </fieldset>
         </form>
         <dl class="rx-meta-list" id="scenario-metadata"></dl>
@@ -140,7 +145,7 @@
       </section>
 
       <section class="margin-section" aria-labelledby="recovery-title">
-        <h2 class="section-label" id="recovery-title">Strategy comparison</h2>
+        <h2 class="section-label" id="recovery-title" tabindex="-1">Strategy comparison</h2>
         <p class="caption rx-margin-sub">Ranked by worst-decile outage, then modelled objective and cost.</p>
         <div class="notice notice-info"><svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><p class="notice-body">Scripted policies: this exercise makes no LLM calls.</p></div>
         <p class="caption rx-empty" id="recovery-empty">Run the simulation to compare plans.</p>
@@ -161,7 +166,7 @@
       </section>
 
       <section class="margin-section" aria-labelledby="evidence-title">
-        <h2 class="section-label" id="evidence-title">Export</h2>
+        <h2 class="section-label" id="evidence-title" tabindex="-1">Export</h2>
         <div class="rx-run-summary" id="run-summary" hidden>
           <p class="rx-run-summary-label">Run ID</p>
           <p class="rx-run-summary-id" id="run-id"></p>
@@ -182,5 +187,6 @@
       </section>
     </aside>
   </main>
+  <script type="module" src="/static/shared/tour.js"></script>
 </body>
 </html>

@@ -111,7 +111,7 @@ body[data-page="resilyx"] .sheet-plate {
   font-family: var(--font-cond);
   font-size: var(--text-grid);
   font-weight: var(--weight-medium);
-  color: var(--color-fault-ink);
+  color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
@@ -149,7 +149,8 @@ body[data-page="resilyx"] .sheet-plate {
   max-width: 11rem;
   padding: 0.3rem 0.5rem 0.4rem;
   background: var(--color-paper);
-  border: var(--rule-base) solid var(--color-ink);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-sm);
   color: var(--color-ink);
   font: inherit;
   text-align: left;
@@ -478,13 +479,16 @@ body[data-page="resilyx"] .sheet-plate {
 /* ── Strategy comparison ─────────────────────────────────────────────── */
 
 .rx-table-wrap {
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
 }
 
 .rx-table {
   border-collapse: collapse;
   width: 100%;
-  min-width: 26rem;
+  min-width: 0;
+  table-layout: auto;
   font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
@@ -495,6 +499,7 @@ body[data-page="resilyx"] .sheet-plate {
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
   border-bottom: var(--rule-thin) solid var(--color-rule-soft);
   vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 .rx-table thead th {
@@ -578,6 +583,20 @@ body[data-page="resilyx"] .sheet-plate {
   color: var(--color-water-deep);
 }
 
+#plan-selection,
+#recovery-title,
+#evidence-title {
+  scroll-margin-top: 8.5rem;
+}
+
+@media (max-width: 899.98px) {
+  #plan-selection,
+  #recovery-title,
+  #evidence-title {
+    scroll-margin-top: calc(48svh + var(--space-4));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .plate-marker {
     transition: none;
@@ -630,3 +649,6 @@ body[data-page="resilyx"] .sheet-plate {
     gap: var(--space-4) var(--space-3);
   }
 }
+
+#scenario-name { font-weight: 600; }
+.rx-field-grid { margin-bottom: var(--space-5); }

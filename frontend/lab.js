@@ -59,7 +59,8 @@ const S = {
   wb: null, net: new Map(), model: null, presets: [], presetId: "", hazards: [], caps: {}, params: {}, trucks: null,
   tool: null, draw: null, baseline: null, last: null, simSeq: 0, simAbort: null, autoTimer: 0, simCount: 0,
   abort: null, lastPhase: null, lastRound: null, voted: new Set(), lastEntry: new Map(), pendingTools: new Map(),
-  queue: [], rafId: 0, msgCount: 0, follow: true, autoplayDone: false, agents: null,
+  queue: [], rafId: 0, msgCount: 0, follow: true, autoplayDone: false, autoplaySeq: 0, agents: null,
+  councilSeq: 0,
   geo: new Map(), problems: [], showAll: false, prevention: null,
 };
 
@@ -76,6 +77,12 @@ const strs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") :
 const stName = (id) => S.net.get(id)?.name_en || S.model?.stations.find((s) => s.id === id)?.name_en || id;
 const stShort = (id) => stName(id).replace(/ lift station$/i, "").replace(/^Lift station /i, "");
 const isDemo = () => Boolean(window.MANSOUB_DEMO?.on);
+const reducedMotion = () => {
+  const attr = document.documentElement.dataset.motion;
+  if (attr === "reduced" || attr === "reduce") return true;
+  if (attr === "full") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+};
 
 function el(tag, cls, ...kids) {
   const n = document.createElement(tag);
@@ -352,7 +359,9 @@ function renderHazards() {
 
 /* Every edit lands here: count, buttons, map shapes, then auto-simulate. */
 function changed(scenarioEdit) {
-  if (scenarioEdit && S.presetId) { S.presetId = ""; $("preset-select").value = ""; $("sheet-scenario").textContent = "Custom scenario"; syncQuick(); }
+  cancelCouncil();
+  S.autoplaySeq += 1;
+  if (scenarioEdit && S.presetId) { S.presetId = ""; $("sheet-scenario").textContent = "Custom scenario"; syncQuick(); }
   const n = hazardCount();
   $("hazard-count").textContent = n + " / " + MAX_HZ;
   $("simulate-btn").disabled = $("council-btn").disabled = n === 0;
@@ -387,7 +396,6 @@ function applyPreset(id) {
   if (!p) return false;
   clearTool(); showErr("");
   S.presetId = p.id;
-  $("preset-select").value = p.id;
   $("sheet-scenario").textContent = p.name;
   S.hazards = p.hazards.filter((h) => h.type !== "station_fault").map((h) => ({ ...h, shape: cloneShape(h.shape) }));
   S.caps = Object.fromEntries(p.hazards.filter((h) => h.type === "station_fault").map((h) => [h.station_id, h.capacity_pct]));
@@ -436,9 +444,10 @@ async function runSimulate() {
     demoNote(r);
     applyEngine(body);
     S.simCount += 1;
-    $("run-status").textContent = "up to date";
+    $("run-status").textContent = "Up to date";
     return true;
   } catch (err) {
+    if (seq !== S.simSeq) return false;
     if (err?.name !== "AbortError") { showErr("Network error while running the simulation."); $("run-status").textContent = "out of date"; }
     return false;
   }
@@ -492,11 +501,10 @@ function verdictText(eng) {
   const fl = floodedOf(eng).sort((a, b) => b.depth_cm - a.depth_cm);
   if (fl.length) {
     const w = fl[0];
-    return fl.length + (fl.length === 1 ? " district" : " districts") + " with standing water · worst " + (DEPTH_LBL[w.depth_class] || w.depth_class) + ", "
-      + Math.round(w.depth_cm) + " cm" + (eng.root_cause_station ? " · cause " + stShort(eng.root_cause_station) : "");
+    return fl.length + (fl.length === 1 ? " district" : " districts") + " flooded · up to " + fmt(w.depth_cm, 1) + " cm";
   }
   const top = peakStation(eng);
-  return "No district floods · highest load " + (top ? stShort(top.id) + " " + loadTxt(top) : "—") + " · add a station fault or ≥60 mm/h";
+  return "No district floods · highest load " + (top ? stShort(top.id) + " " + loadTxt(top) : "—");
 }
 
 function applyEngine(eng) {
@@ -525,16 +533,18 @@ function renderDelta(eng) {
   if (!S.baseline) { strip.hidden = true; return; }
   const a = metrics(eng);
   const b = metrics(S.baseline);
+  const compare = Object.keys(a).some((key) => a[key] !== b[key]);
   const cell = (label, val, base, txt, d) => {
     const diff = val - base;
     const same = Math.abs(diff) < 1e-9 || (val === Infinity && base === Infinity);
     const sign = diff > 0 ? "+" : "−";
-    const dtxt = same ? "same as 2 Dec" : !fin(diff) ? (val === Infinity ? "station failed" : "") : sign + fmt(Math.abs(diff), d) + " vs 2 Dec";
+    const dtxt = same ? "No change" : !fin(diff) ? (val === Infinity ? "station failed" : "") : sign + fmt(Math.abs(diff), d);
     return el("div", "lab-delta__cell" + (same ? "" : diff > 0 ? " is-up" : " is-down"),
-      el("span", "lab-delta__label", label), el("span", "lab-delta__value lab-num", txt), el("span", "lab-delta__diff", dtxt));
+      el("span", "lab-delta__label", label), el("span", "lab-delta__value lab-num", txt), compare && el("span", "lab-delta__diff", dtxt));
   };
-  strip.replaceChildren(el("p", "lab-delta__title", "Δ vs baseline (2 Dec, calibrated)"),
-    el("div", "lab-delta__grid",
+  strip.replaceChildren();
+  if (compare) strip.append(el("p", "lab-delta__title", "Change from 2 Dec"));
+  strip.append(el("div", "lab-delta__grid",
       cell("Flooded districts", a.flooded, b.flooded, String(a.flooded), 0),
       cell("Worst depth", a.worst, b.worst, fmt(a.worst, 1) + " cm", 1),
       cell("Peak station load", a.load, b.load, a.load === Infinity ? "failed" : fmt(a.load, 2) + "×", 2),
@@ -728,7 +738,6 @@ function clearMap() {
   renderHazards();
   if (S.model) renderCapacity();
   S.presetId = "";
-  $("preset-select").value = "";
   $("sheet-scenario").textContent = "Empty scenario";
   changed(false);
   syncQuick();
@@ -745,10 +754,7 @@ function renderQuick() {
     b.addEventListener("click", async () => { S.showAll = false; if (applyPreset(p.id)) await runSimulate(); });
     return b;
   });
-  const clear = el("button", "lab-quick__btn lab-quick__btn--clear", el("span", "lab-quick__name", "Clear map"), el("span", "lab-quick__sub", "Remove all hazards"));
-  clear.type = "button";
-  clear.addEventListener("click", clearMap);
-  row.replaceChildren(...items, clear);
+  row.replaceChildren(...items);
   syncQuick();
 }
 
@@ -842,6 +848,26 @@ function entryNode(ev) {
   return node;
 }
 
+function agreementLabel(ev) {
+  const raw = typeof ev?.agreement === "string" ? ev.agreement.trim() : "";
+  const m = /^(\d+)\s*\/\s*(\d+)$/.exec(raw);
+  if (!m) return raw ? raw + " agree" : "";
+  const agree = Number(m[1]);
+  const voters = Number(m[2]);
+  const totalAgents = S.agents?.size || 0;
+  const moderators = totalAgents > voters ? totalAgents - voters : 0;
+  const votes = agree >= voters
+    ? voters + " voting " + (voters === 1 ? "agent" : "agents") + " agree"
+    : agree + " of " + voters + " voting agents agree";
+  if (moderators > 0) return votes + " · " + moderators + (moderators === 1 ? " moderator" : " moderators");
+  return votes;
+}
+
+function setScriptedLabel(visible) {
+  const node = $("council-scripted");
+  if (node) node.hidden = !visible;
+}
+
 function stampNodes(ev) {
   const p = ev.prediction && typeof ev.prediction === "object" ? ev.prediction : {};
   const fl = (p.flooded || []).filter((f) => f?.catchment_id);
@@ -863,10 +889,12 @@ function stampNodes(ev) {
     return hoverLink(c, { catchments: [f.catchment_id] });
   });
   const allBtn = fl.length > 1 && hoverLink(btn("btn btn--ghost lab-all", (fl.length > deepest.length ? "Deepest " + deepest.length + " · show all " : "Show all ") + fl.length + " on the map", () => S.wb?.pulse({ catchments: fl.map((f) => f.catchment_id) }, PULSE_MS * 2)), { catchments: fl.map((f) => f.catchment_id) });
-  const link = el("a", "cross-link", "See how the agent found it from residents' reports →");
+  const baseline = S.presetId === BASELINE_ID;
+  const link = el("a", "cross-link", baseline ? "See how the agent found it from residents' reports →" : "Compare with the 2 Dec replay →");
   link.href = "/flood-ops?autoplay=1";
+  const agreement = agreementLabel(ev);
   return [
-    el("p", "section-label", "Council prediction" + (ev.agreement ? " · " + ev.agreement + " agree" : "")),
+    el("p", "section-label", "Council prediction" + (agreement ? " · " + agreement : "")),
     el("h3", "stamp__headline", headline),
     el("dl", "key-row lab-keys",
       key("Root cause", root ? stShort(root) : "None found"),
@@ -896,6 +924,7 @@ function resetCouncil() {
   $("consensus-block").hidden = true;
   S.prevention = null;
   delete $("consensus-block").dataset.stale;
+  setScriptedLabel(false);
   showTyping(null); setStepper(null);
 }
 
@@ -904,6 +933,8 @@ const schedFlush = () => { if (!S.rafId) S.rafId = window.requestAnimationFrame(
 function handle(ev, add) {
   if (ev.type === "session") {
     $("council-mode").textContent = ev.mode === "llm" ? "Live models" : ev.mode === "scripted" ? "Scripted agents" : String(ev.mode || "Active");
+    if (ev.mode === "scripted") setScriptedLabel(true);
+    else if (ev.mode === "llm") setScriptedLabel(false);
     S.agents = new Map((Array.isArray(ev.agents) ? ev.agents : []).filter((a) => a?.id).map((a) => [a.id, { name: a.name, model: a.model }]));
   } else if (ev.type === "phase") {
     setStepper(ev.phase);
@@ -942,7 +973,7 @@ function handle(ev, add) {
     if (ev.engine) applyEngine(ev.engine); else { paintMap(null, ev.prediction || null); renderFixLine(); }
     const refs = { catchments: [], stations: strs([ev.prediction?.root_cause_station]) };
     if (refs.stations.length) S.wb?.pulse(refs, PULSE_MS * 2);
-    if (S.follow) window.requestAnimationFrame(() => block.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+    if (S.follow) window.requestAnimationFrame(() => block.scrollIntoView({ block: "start" }));
   } else if (ev.type === "error") {
     showTyping(null);
     showErr("Council error: " + (ev.message || "the session stopped."));
@@ -954,7 +985,11 @@ function flush() {
   const batch = S.queue;
   S.queue = [];
   const frag = document.createDocumentFragment();
-  for (const ev of batch) if (ev && typeof ev.type === "string") handle(ev, (n) => frag.appendChild(n));
+  const runId = S.councilSeq;
+  for (const item of batch) {
+    if (!item || item.runId !== runId || !item.ev || typeof item.ev.type !== "string") continue;
+    handle(item.ev, (n) => frag.appendChild(n));
+  }
   const last = frag.lastChild;
   if (last) {
     $("council-feed").appendChild(frag);
@@ -967,9 +1002,21 @@ function abortCouncil() {
   showTyping(null);
 }
 
+/* Any scenario change cuts the running council off and drops what it still had queued. */
+function cancelCouncil() {
+  S.councilSeq += 1;
+  abortCouncil();
+  if (S.rafId) { window.cancelAnimationFrame(S.rafId); S.rafId = 0; }
+  S.queue = [];
+  const label = $("council-btn")?.querySelector(".btn-label");
+  if (label) label.textContent = "Ask the council";
+}
+
 async function runCouncil() {
   if (hazardCount() === 0) return false;
+  const runId = ++S.councilSeq;
   abortCouncil(); showErr(""); resetCouncil();
+  if (isDemo()) setScriptedLabel(true);
   const ctrl = new AbortController();
   S.abort = ctrl;
   $("council-btn").querySelector(".btn-label").textContent = "Restart council";
@@ -978,6 +1025,7 @@ async function runCouncil() {
   let sawCons = false;
   try {
     const r = await fetch("/api/v1/lab/council", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" }, body: JSON.stringify(payload()), signal: ctrl.signal });
+    if (runId !== S.councilSeq) return false;
     if (!r.ok) { showErr(apiErr(r.status, await r.json().catch(() => null))); return false; }
     if (!r.body?.getReader) { showErr("This browser cannot stream the council."); return false; }
     demoNote(r);
@@ -985,48 +1033,103 @@ async function runCouncil() {
     const dec = new TextDecoder("utf-8");
     let buf = "";
     const push = (line) => {
+      if (runId !== S.councilSeq) return;
       if (!line.trim()) return;
       let ev;
       try { ev = JSON.parse(line); } catch { return; }
       if (!ev || typeof ev !== "object") return;
       if (ev.type === "done") sawDone = true;
       if (ev.type === "consensus") sawCons = true;
-      S.queue.push(ev); schedFlush();
+      S.queue.push({ runId, ev }); schedFlush();
     };
     for (;;) {
       const { value, done } = await rdr.read();
+      if (runId !== S.councilSeq) return false;
       if (done) break;
       buf += dec.decode(value, { stream: true });
       const lines = buf.split("\n");
       buf = lines.pop() || "";
       lines.forEach(push);
     }
+    if (runId !== S.councilSeq) return false;
     push(buf + dec.decode());
+    if (runId !== S.councilSeq) return false;
+    if (S.rafId) { window.cancelAnimationFrame(S.rafId); S.rafId = 0; }
+    flush();
     if (!sawDone && !ctrl.signal.aborted) showErr("The council stream ended before a decision.");
-    return sawCons;
+    const block = $("consensus-block");
+    return runId === S.councilSeq && sawCons && Boolean(block) && !block.hidden;
   } catch (err) {
+    if (runId !== S.councilSeq) return false;
     if (err?.name !== "AbortError") showErr("Connection lost during the council session.");
     return false;
   } finally {
-    if (S.abort === ctrl) { S.abort = null; $("council-btn").querySelector(".btn-label").textContent = "Convene council"; showTyping(null); }
+    if (S.abort === ctrl) { S.abort = null; $("council-btn").querySelector(".btn-label").textContent = "Ask the council"; showTyping(null); }
   }
 }
 
 /* ─── Boot ───────────────────────────────────────────────────────────── */
 
+let autoplayRetry = null;
+let autoplayPreset = BASELINE_ID;
+
+function ensureAutoplayRetry() {
+  if (autoplayRetry?.isConnected) return autoplayRetry;
+  autoplayRetry = btn("btn btn--ghost lab-autoplay-retry", "Retry", () => {
+    if (autoplayRetry) autoplayRetry.hidden = true;
+    void runAutoplay(autoplayPreset);
+  }, "Retry the recorded demo");
+  autoplayRetry.hidden = true;
+  $("lab-error").after(autoplayRetry);
+  return autoplayRetry;
+}
+
+function hideAutoplayRetry() {
+  if (autoplayRetry) autoplayRetry.hidden = true;
+}
+
+function failAutoplay(message) {
+  if (message || !$("lab-error-text").textContent) {
+    showErr(message || "The demo replay did not finish. Try again.");
+  }
+  document.body.dataset.autoplayDone = "";
+  document.body.dataset.autoplayError = "1";
+  S.autoplayDone = false;
+  ensureAutoplayRetry().hidden = false;
+  $("lab-error").scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+}
+
 async function runAutoplay(presetId) {
   const p = S.presets.find((x) => x.id === presetId);
-  if (!p) { showErr("Unknown autoplay preset: " + presetId); return; }
+  autoplayPreset = p ? p.id : BASELINE_ID;
+  document.body.dataset.autoplayDone = "";
+  document.body.dataset.autoplayError = "";
+  S.autoplayDone = false;
+  hideAutoplayRetry();
+  if (!p) {
+    showErr("Unknown autoplay preset: " + presetId);
+    failAutoplay();
+    return;
+  }
   applyPreset(p.id);
-  await runSimulate();
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) await sleep(400);
-  await runCouncil();
+  const run = ++S.autoplaySeq;
+  const simulated = await runSimulate();
+  if (run !== S.autoplaySeq) return;
+  if (!simulated) { failAutoplay(); return; }
+  if (!reducedMotion()) {
+    await sleep(400);
+    if (run !== S.autoplaySeq) return;
+  }
+  const consensus = await runCouncil();
+  if (run !== S.autoplaySeq) return;
+  const block = $("consensus-block");
+  if (!consensus || !block || block.hidden) { failAutoplay(); return; }
   S.autoplayDone = true;
   document.body.dataset.autoplayDone = "1";
 }
 
 function wireControls() {
-  $("preset-select").addEventListener("change", (ev) => { if (ev.target.value) applyPreset(ev.target.value); });
+  $("clear-map").addEventListener("click", clearMap);
   $("reset-btn").addEventListener("click", resetAll);
   for (const b of qa(".lab-tool")) b.addEventListener("click", () => activateTool(b.dataset.tool));
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && S.tool) clearTool(); });
@@ -1064,7 +1167,6 @@ async function loadPresets() {
     const raw = await r.json();
     const list = Array.isArray(raw) ? raw : Array.isArray(raw?.presets) ? raw.presets : [];
     S.presets = list.filter((p) => p?.id && Array.isArray(p.hazards)).map((p) => ({ id: p.id, name: p.name || p.id, hazards: p.hazards }));
-    for (const p of S.presets) $("preset-select").appendChild(Object.assign(el("option", null, p.name), { value: p.id }));
     renderQuick();
   } catch { showErr("Could not load the presets. You can still draw hazards."); }
 }

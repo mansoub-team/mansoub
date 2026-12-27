@@ -9,10 +9,10 @@ export const STATIC_BUILD =
 const DEFAULT_LAYERS = Object.freeze({
   catchments: Object.freeze({ visible: true, opacity: 0.55 }),
   stations: Object.freeze({ visible: true, opacity: 1 }),
-  trunk: Object.freeze({ visible: true, opacity: 1 }),
+  trunk: Object.freeze({ visible: true, opacity: 0.58 }),
   detail: Object.freeze({ visible: true, opacity: 0.6 }),
   manholes: Object.freeze({ visible: false, opacity: 1 }),
-  landmarks: Object.freeze({ visible: true, opacity: 1 }),
+  landmarks: Object.freeze({ visible: false, opacity: 1 }),
   reports: Object.freeze({ visible: true, opacity: 1 }),
   hazards: Object.freeze({ visible: true, opacity: 1 }),
   flood: Object.freeze({ visible: true, opacity: 1 }),

@@ -3,14 +3,14 @@
 // Asserts: a station capacity change auto-simulates and updates the results;
 // drawing a rain cell adds a hazard that floods; at 1920 the document never
 // scrolls and the map stays in view while the margin scrolls.
-const assert = require("node:assert/strict");
-const { chromium } = require("playwright");
 
 const exe = process.env.CHROME || process.env.HOME + "/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing";
 const base = process.argv[2] || "http://127.0.0.1:8064";
 const out = process.argv[3];
 
-(async () => {
+async function checkLab() {
+  const { default: assert } = await import("node:assert/strict");
+  const { default: { chromium } } = await import(require.resolve("playwright"));
   const browser = await chromium.launch({ executablePath: exe });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const errors = [];
@@ -20,6 +20,7 @@ const out = process.argv[3];
   const before = await page.evaluate(() => ({ n: window.__labMetrics.simCount, flooded: window.__labMetrics.flooded, delta: document.querySelector("#delta-strip").textContent }));
   assert.equal(before.flooded, 14, "2 Dec preset should flood 14 districts");
 
+  await page.click(".fold > summary");
   // 1. Restore City Center to 100%: the flood should disappear without clicking Simulate.
   await page.fill("#cap-LS-CITY-CENTER", "100");
   await page.press("#cap-LS-CITY-CENTER", "Tab");
@@ -77,4 +78,6 @@ const out = process.argv[3];
   assert.deepEqual(errors, [], "page errors");
   await browser.close();
   console.log("lab-check ok", JSON.stringify({ before: before.flooded, after: after.flooded, drawn, layout }));
-})().catch((e) => { console.error("lab-check FAILED:", e.message); process.exit(1); });
+}
+
+process.nextTick(checkLab);

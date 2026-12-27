@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/shared/shell.css">
   <link rel="stylesheet" href="/static/shared/map.css">
   <link rel="stylesheet" href="/static/lab.css">
+  <link rel="stylesheet" href="/static/shared/tour.css">
   <script src="/static/shared/demo.js"></script>
   <script src="/static/vendor/leaflet/leaflet.js"></script>
   <script src="/static/vendor/leaflet-draw/leaflet.draw.js"></script>
@@ -19,48 +20,40 @@
   <main id="main" class="sheet">
     <section class="sheet-map" aria-labelledby="sheet-title">
       <header class="sheet-titleblock">
-        <h1 id="sheet-title" class="sheet-title">Scenario Lab · New Cairo drainage</h1>
+        <h1 id="sheet-title" class="sheet-title">New Cairo flood scenarios</h1>
         <p class="sheet-subtitle"><span id="sheet-scenario">2 Dec replay</span> · <span id="sheet-stats">Loading network…</span></p>
       </header>
       <div id="map-mount" class="sheet-plate"></div>
     </section>
 
     <aside class="sheet-margin" id="margin" tabindex="-1" aria-label="Scenario controls and council">
-      <!-- 0. Quick scenarios: one click loads and simulates -->
+      <!-- 0. Choose a scenario: one click loads and simulates -->
       <section class="margin-section lab-quick" aria-labelledby="quick-heading">
-        <h2 id="quick-heading" class="section-label">Quick scenarios</h2>
+        <div class="lab-quick__heading">
+          <h2 id="quick-heading" class="section-label">Choose a scenario</h2>
+          <button type="button" id="reset-btn" class="lab-link">Reset</button>
+        </div>
         <div id="quick-row" class="lab-quick__row" role="group" aria-label="Load and simulate a preset scenario"></div>
       </section>
 
       <div class="margin-action lab-run">
         <div class="lab-actions">
           <button type="button" id="council-btn" class="btn btn--ink btn--lg" disabled>
-            <span class="btn-label">Convene council</span><span class="btn__sub">5 agents debate · about 30 s</span>
+            <span class="btn-label">Ask the council</span><span class="btn__sub">5 agents · about 30 seconds</span>
           </button>
           <button type="button" id="simulate-btn" class="btn btn--ghost btn--lg" disabled>
-            <span class="btn-label">Simulate now</span><span class="btn__sub">Engine only · instant</span>
+            <span class="btn-label">Recalculate</span><span class="btn__sub">Instant result</span>
           </button>
         </div>
-        <p class="caption lab-run-status">Engine results: <span id="run-status" role="status">not run yet</span></p>
+        <p class="caption lab-run-status">Simulation · <span id="run-status" role="status">not run yet</span></p>
         <div id="lab-error" class="notice notice-fault" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v1"/></svg><p id="lab-error-text" class="notice-body" role="alert"></p></div>
         <div id="demo-note" class="notice notice-info" hidden><svg class="notice-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><p id="demo-note-text" class="notice-body"></p></div>
       </div>
 
       <!-- 1. Scenario bar -->
       <section class="margin-section lab-scenario" aria-labelledby="scenario-heading">
-        <h2 id="scenario-heading" class="section-label">Scenario</h2>
-        <div class="lab-scenario__row">
-          <div class="field lab-scenario__preset">
-            <label class="field-label" for="preset-select">Preset</label>
-            <div class="select-wrap">
-              <select id="preset-select" class="select">
-                <option value="">Custom scenario</option>
-              </select>
-            </div>
-          </div>
-          <button type="button" id="reset-btn" class="btn btn--ghost">Reset</button>
-        </div>
-        <p class="lab-baseline"><span class="chip chip-calibrated">Baseline</span> 2 Dec (calibrated): light rain 6 mm/h for 90 min, City Center at 40%. Every Δ below compares with it.</p>
+        <h2 id="scenario-heading" class="section-label">Flood forecast</h2>
+        <p class="lab-baseline"><span class="chip chip-calibrated">Baseline</span> Calibrated to 2 Dec · 6 mm/h for 90 min, City Center at 40%.</p>
         <div id="delta-strip" class="lab-delta" aria-label="Change against the 2 Dec baseline" hidden></div>
       </section>
 
@@ -80,7 +73,10 @@
 
       <!-- 2. Hazards -->
       <section class="margin-section" aria-labelledby="hazards-heading">
-        <h2 id="hazards-heading" class="section-label">Hazards <span id="hazard-count" class="lab-count">0 / 12</span></h2>
+        <div class="lab-quick__heading">
+          <h2 id="hazards-heading" class="section-label">Edit hazards <span id="hazard-count" class="lab-count">0 / 12</span></h2>
+          <button type="button" id="clear-map" class="lab-link">Clear map</button>
+        </div>
         <div class="lab-tools" role="group" aria-label="Draw a hazard on the map">
           <button type="button" class="btn btn--ghost lab-tool" data-tool="rain-circle" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9v2M12 11v2M15 9v2"/></svg>Rain cell
@@ -98,8 +94,8 @@
       </section>
 
       <!-- 3. Simulation parameters -->
-      <section class="margin-section" aria-labelledby="params-heading">
-        <h2 id="params-heading" class="section-label">Simulation parameters</h2>
+      <details class="fold">
+        <summary>Stations, trucks and model settings</summary>
 
         <h3 class="lab-sub">Lift station capacity <span id="stations-prov" class="chip chip-derived">Derived</span></h3>
         <p class="lab-note">Below 100% a station is faulty: blocked, part-pumping or offline.</p>
@@ -119,11 +115,11 @@
         <h3 class="lab-sub">Fixed constants</h3>
         <dl id="constants-list" class="lab-constants"></dl>
         <p id="model-source" class="lab-note" hidden></p>
-      </section>
+      </details>
 
       <!-- 5. Council -->
       <section class="margin-section" aria-labelledby="council-heading">
-        <h2 id="council-heading" class="section-label">Council <span id="council-mode" class="lab-count">Not convened</span></h2>
+        <h2 id="council-heading" class="section-label">Council <span id="council-mode" class="lab-count">Not convened</span> <span id="council-scripted" class="chip lab-scripted" hidden>Scripted council</span></h2>
         <ol id="phase-stepper" class="lab-stepper" aria-label="Council phases">
           <li data-phase="brief"><span class="lab-stepper__mark" aria-hidden="true"></span>Brief</li>
           <li data-phase="propose"><span class="lab-stepper__mark" aria-hidden="true"></span>Propose</li>
@@ -161,5 +157,6 @@
     <svg data-icon="reset" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.05-4.95M5 5v4h4"/></svg>
   </template>
   <script type="module" src="/static/lab.js"></script>
+  <script type="module" src="/static/shared/tour.js"></script>
 </body>
 </html>

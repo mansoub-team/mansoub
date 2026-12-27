@@ -129,36 +129,36 @@
   color-scheme: light;
 
   /* Survey Sheet ground and surfaces */
-  --color-ground: #F2EEE3;
-  --color-paper: #FBF9F3;
-  --color-surface-subtle: #E7E1D1;
-  --color-surface-pressed: #DDD5C1;
+  --color-ground: #F2F6FB;
+  --color-paper: #FFFFFF;
+  --color-surface-subtle: #E7EEF6;
+  --color-surface-pressed: #D7E4F2;
   --color-backdrop: rgba(17, 17, 17, 0.36);
 
-  /* Ink and text roles (warm umber-tinted neutrals, never generic gray) */
-  --color-ink: #111111;
-  --color-ink-muted: #4D483F;
-  --color-ink-subtle: #5C5549;
-  --color-ink-inverse: #FBF9F3;
+  /* Ink and text roles (cool neutrals) */
+  --color-ink: #132640;
+  --color-ink-muted: #41546B;
+  --color-ink-subtle: #53667B;
+  --color-ink-inverse: #FFFFFF;
 
   /* Rules, contours, and coordinate grid */
-  --color-rule: #9A5B2E;
-  --color-rule-ink: #111111;
-  --color-rule-soft: #C8B8A0;
+  --color-rule: #486680;
+  --color-rule-ink: #132640;
+  --color-rule-soft: #CBD8E6;
   --color-contour-ink: #7A441D;
   --color-grid-line: rgba(195, 48, 42, 0.18);
 
   /* Survey blue ramp (water and flood depth classes) */
-  --color-depth-dry: #E7E1D1;
-  --color-depth-dry-ink: #111111;
+  --color-depth-dry: #E7EEF6;
+  --color-depth-dry-ink: #132640;
   --color-depth-ankle: #9CC3E6;
-  --color-depth-ankle-ink: #111111;
+  --color-depth-ankle-ink: #132640;
   --color-depth-tire: #5B9BD5;
-  --color-depth-tire-ink: #111111;
+  --color-depth-tire-ink: #132640;
   --color-depth-knee: #2E6FB0;
-  --color-depth-knee-ink: #FBF9F3;
+  --color-depth-knee-ink: #FFFFFF;
   --color-depth-car-seat: #1D4E85;
-  --color-depth-car-seat-ink: #FBF9F3;
+  --color-depth-car-seat-ink: #FFFFFF;
 
   --color-water-light: #9CC3E6;
   --color-water-mid: #5B9BD5;
@@ -170,18 +170,18 @@
   --color-fault: #C3302A;
   --color-fault-ink: #A8241F;
   --color-fault-bg: #F8E2E0;
-  --color-fault-on-fill: #FBF9F3;
+  --color-fault-on-fill: #FFFFFF;
 
   --color-ok: #6E9B4F;
   --color-ok-ink: #31541B;
   --color-ok-bg: #E1ECD6;
-  --color-ok-on-fill: #111111;
+  --color-ok-on-fill: #132640;
 
   --color-warn: #E0A526;
   --color-warn-border: #8C5500;
   --color-warn-ink: #6E4100;
   --color-warn-bg: #F5E6BF;
-  --color-warn-on-fill: #111111;
+  --color-warn-on-fill: #132640;
 
   --color-info-bg: #D8E7F5;
   --color-info-border: #2E6FB0;
@@ -193,7 +193,7 @@
   --color-agent-field: #315821;
   --color-agent-auditor: #3B4856;
   --color-agent-commander: #B02620;
-  --color-agent-ink: #FBF9F3;
+  --color-agent-ink: #FFFFFF;
 
   /* Provenance chip roles */
   --color-prov-sourced-bg: #DCE8D2;
@@ -217,7 +217,7 @@
   --color-prov-reconstructed-ink: #23303D;
 
 
-  /* Rebuild layer (r3): header navy, action blue, soft surfaces, real radii */
+  /* Rebuild layer (r3): navy ink, action blue, soft surfaces, real radii */
   --color-header: #0D1B2E;
   --color-header-2: #16304F;
   --color-header-ink: #E8EEF6;
@@ -225,8 +225,8 @@
   --color-action: #1B5FBF;
   --color-action-hover: #164F9F;
   --color-action-press: #123F80;
-  --color-card: #FFFEFA;
-  --color-hairline: rgba(70, 52, 24, 0.14);
+  --color-card: #FFFFFF;
+  --color-hairline: #DCE5EE;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -236,13 +236,13 @@
   /* Interactive focus and browser selection */
   --color-focus: #1D4E85;
   --color-selection-bg: #9CC3E6;
-  --color-selection-fg: #111111;
+  --color-selection-fg: #132640;
 
   /* Control states */
   --color-ink-disabled: rgba(17, 17, 17, 0.4);  /* disabled = ink at 40% on paper, dashed border */
-  --color-placeholder: #716A5E;                  /* 5.08:1 on paper */
+  --color-placeholder: #607086;                  /* 5.08:1 on paper */
   --color-field: var(--color-paper);
-  --color-field-hover: #FFFEFA;
+  --color-field-hover: #FFFFFF;
 
   /* Faces (design §2). Fallbacks are width-matched so swap does not reflow much. */
   --font-ui: "Barlow", "Barlow Semi Condensed", "Arial Narrow", sans-serif;  /* engineering-sheet voice; plain Barlow read as a default sans */

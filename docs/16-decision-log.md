@@ -85,3 +85,8 @@ Format: **Decision**. *Why.* Evidence or where it lives.
 
 - Youm7 and Masrawy, 2 and 4 Dec 2026: the official cause and the flooded areas (URLs in `data/incidents/2026-12-02.json`).
 - Hassan, Yassine & Amin (2022), *Water* 14(15):2430, https://doi.org/10.3390/w14152430. New Cairo's real network: combined, with cascading pump stations. Summary in the addendum of `docs/11-drainage-network-research.md`.
+
+## Replay experience
+
+34. **Lead with the replay and keep the evidence one click away.** The home map illustrates the four linked areas in the recorded case. Its lines are schematic. The English judging interface retains Arabic source text. The Ops Room expands incoming reports and verification steps during playback, then shows the likely cause above the response and findings. The lab uses a single preset selector and groups advanced parameters. Auto now uses the bundled street map for consistent legibility in both modes. Satellite imagery and landmarks remain selectable in the map controls where available. See the `simplify-flood-experience` change.
+35. **One link presents the whole story.** The demo tour (`?demo=1&tour=<step>`, optional `auto=1`) keeps its state in the URL, so a refresh or a dropped tab resumes the same step. It always runs on recorded fixtures. It waits for each page's own completion signal instead of fixed timers, and a failed step stops with Retry, Skip and Exit rather than advancing over a wrong result. The tour ends on the cover, whose headline is the conclusion. Planned by Opus, reviewed by GPT-6.3 Astra, implemented by DeepSeek V4.1 Flash. See the `presenter-demo-tour` change.
